@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地方移動與淨零 WebGIS 圖台（精簡版）</title>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">地方移動與淨零 WebGIS 圖台 <span class="tag">精簡版 v0.2</span></div>
+  <div class="tools">
+    <select id="zoomCounty" title="縮放至縣市"><option value="">縮放至縣市…</option></select>
+    <select id="zoomTown" title="縮放至鄉鎮市區"><option value="">鄉鎮市區…</option></select>
+    <select id="focusMode" title="顯示範圍">
+      <option value="all">全台模式</option>
+      <option value="town">僅顯示所選鄉鎮</option>
+    </select>
+    <select id="basemap" title="底圖">
+      <option value="emap">底圖：臺灣通用電子地圖</option>
+      <option value="photo">底圖：正射影像</option>
+      <option value="carto">底圖：CARTO 淺色</option>
+      <option value="voyager">底圖：OSM 彩色（CARTO Voyager）</option>
+      <option value="osm">底圖：OpenStreetMap</option>
+      <option value="none">無底圖</option>
+    </select>
+    <button id="btnImport">匯入圖層</button>
+    <button id="btnSave">儲存專案</button>
+    <button id="btnLoad">開啟專案</button>
+    <button id="btnExport" class="primary">匯出地圖圖檔</button>
+    <input type="file" id="fileImport" accept=".geojson,.json,.zip" hidden>
+    <input type="file" id="fileProject" accept=".json" hidden>
+  </div>
+</header>
+<main>
+  <aside id="side">
+    <section>
+      <h2>圖層目錄</h2>
+      <div id="catalog"></div>
+    </section>
+    <section>
+      <h2>我的地圖 <small>（拖曳調整上下順序）</small></h2>
+      <ul id="layerList"></ul>
+      <p class="hint" id="emptyHint">從上方目錄勾選圖層加入地圖。</p>
+    </section>
+  </aside>
+  <div id="mapWrap">
+    <div id="map"></div>
+    <div id="legend" class="maplegend"></div>
+    <div id="loading" hidden>載入資料中…</div>
+    <div id="maskCtl" class="mapctl" hidden>範圍外遮罩 <input type="range" id="maskOp" min="0" max="1" step="0.05" value="1"></div>
+    <div id="focusHint" class="mapctl" hidden>請在上方選擇縣市與鄉鎮市區</div>
+  </div>
+  <aside id="stylePanel" hidden></aside>
+</main>
+
+<div id="exportDlg" class="dlg" hidden>
+  <div class="dlgBox">
+    <h3>匯出地圖圖檔</h3>
+    <label>標題<input id="exTitle" value="地圖標題"></label>
+    <label>副標題／說明<input id="exSub" placeholder="例：苗栗縣村里老化指數"></label>
+    <div class="row">
+      <label><input type="checkbox" id="exLegend" checked> 圖例</label>
+      <label><input type="checkbox" id="exNorth" checked> 指北針</label>
+      <label><input type="checkbox" id="exScale" checked> 比例尺</label>
+      <label><input type="checkbox" id="exSource" checked> 資料來源</label>
+    </div>
+    <div class="row">
+      <label>圖例位置
+        <select id="exLegendPos"><option value="br">右下</option><option value="bl">左下</option><option value="tr">右上</option><option value="tl">左上</option></select></label>
+      <label>解析度
+        <select id="exScaleF"><option value="1">1 倍（螢幕）</option><option value="2" selected>2 倍（簡報）</option><option value="3">3 倍（印刷）</option></select></label>
+      <label>格式
+        <select id="exFmt"><option value="png">PNG</option><option value="jpeg">JPG</option></select></label>
+    </div>
+    <label>資料來源文字（可修改）<textarea id="exSrcText" rows="3"></textarea></label>
+    <div class="dlgBtns"><button id="exCancel">取消</button><button id="exGo" class="primary">產生並下載</button></div>
+  </div>
+</div>
+
+<div id="popupTpl" hidden></div>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/glyphs.js"></script>
+<script src="lib/shp.min.js"></script>
+<script src="data/catalog.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
