@@ -37,12 +37,18 @@ function loadData(id) {
     const n = (window.GIS_CATALOG.find(c => c.id === id) || {}).parts || 0;
     const files = n ? Array.from({ length: n }, (_, i) => `${id}__p${i + 1}`) : [id];
     if (n) PARTS[id] = { n, got: {} };
-    files.forEach(f => {
+    // 先找 data/，找不到再找最外層（相容於上傳時資料夾層級跑掉的情況）
+    const tryLoad = (f, paths) => {
       const s = document.createElement('script');
-      s.src = 'data/' + f + '.js';
-      s.onerror = () => { delete pending[id]; reject(new Error('無法載入資料檔 data/' + f + '.js（若在 GitHub 上，請確認此檔已上傳）')); };
+      s.src = paths[0] + f + '.js';
+      s.onerror = () => {
+        s.remove();
+        if (paths.length > 1) tryLoad(f, paths.slice(1));
+        else { delete pending[id]; reject(new Error('無法載入資料檔 ' + f + '.js（請確認此檔已上傳到 data 資料夾或最外層）')); }
+      };
       document.body.appendChild(s);
-    });
+    };
+    files.forEach(f => tryLoad(f, ['data/', '']));
   });
 }
 const CAT = window.GIS_CATALOG;
