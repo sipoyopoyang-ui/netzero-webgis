@@ -6,7 +6,7 @@
 'use strict';
 
 /* ---------- 資料載入 ---------- */
-const VER = '0.3';
+const VER = '0.3.1';
 const DATA = {};            // id -> GeoJSON
 const pending = {};         // id -> {resolve}
 const PARTS = {}; // 分檔載入暫存：id -> {n, got:{}}
@@ -735,8 +735,6 @@ map.on('load', async () => {
   setBasemap('emap');
   renderCatalog();
   await initZoom();
-  await addLayer('village');
-  await addLayer('town');
   await addLayer('county');
   window.__ready = true;
 });
