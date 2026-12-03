@@ -98,6 +98,112 @@ window.GIS_CATALOG=[
   "sizeMB": 1.1
  },
  {
+  "id": "carbon_town",
+  "name": "基本移動碳排粗估（鄉鎮，屏東、苗栗）",
+  "group": "碳排地圖與合作分析",
+  "type": "fill",
+  "source": "本計畫試算：最小統計區中心至醫院、車站之 OSRM 道路距離 × 每月趟次 × 機車 53.161 gCO2/km，人口加權",
+  "year": "2026/11（人口 113年12月）",
+  "style": {
+   "mode": "graduated",
+   "field": "基本移動碳排_kgCO2e人月",
+   "ramp": "YlOrRd",
+   "classes": 5,
+   "method": "jenks",
+   "opacity": 0.75,
+   "outline": "#ffffff",
+   "outlineWidth": 0.6
+  },
+  "numFields": [
+   "基本移動碳排_kgCO2e人月",
+   "人口_113年12月",
+   "至最近醫院km",
+   "至最近區域醫院km",
+   "至最近車站轉運站km",
+   "距道路500m以上人口"
+  ],
+  "textFields": [
+   "縣市",
+   "鄉鎮市區",
+   "分級"
+  ],
+  "count": 51,
+  "sizeMB": 0.2
+ },
+ {
+  "id": "carbon_village",
+  "name": "基本移動碳排粗估（村里，屏東、苗栗）",
+  "group": "碳排地圖與合作分析",
+  "type": "fill",
+  "source": "本計畫試算：村里聚落點至醫院、車站之 OSRM 道路距離 × 每月趟次 × 機車 53.161 gCO2/km",
+  "year": "2026/11",
+  "style": {
+   "mode": "graduated",
+   "field": "基本移動碳排_kgCO2e人月",
+   "ramp": "YlOrRd",
+   "classes": 5,
+   "method": "jenks",
+   "opacity": 0.75,
+   "outline": "#ffffff",
+   "outlineWidth": 0.3
+  },
+  "numFields": [
+   "基本移動碳排_kgCO2e人月",
+   "每月必要移動里程km",
+   "至最近醫院km",
+   "至最近區域醫院km",
+   "至最近車站km"
+  ],
+  "textFields": [
+   "縣市",
+   "鄉鎮市區",
+   "村里",
+   "村里代碼",
+   "最近醫院",
+   "最近區域醫院",
+   "最近車站"
+  ],
+  "count": 716,
+  "sizeMB": 0.9
+ },
+ {
+  "id": "town_access",
+  "name": "鄉鎮公運人口涵蓋率與交通脆弱度（試算）",
+  "group": "碳排地圖與合作分析",
+  "type": "fill",
+  "source": "本平台計算：114年12月最小統計區人口中心點距 TDX 站牌（2026/12）≤500m 之人口比例；交通脆弱度＝65歲以上比例與500m外人口比例之百分位等權平均",
+  "year": "2026年12月",
+  "style": {
+   "mode": "graduated",
+   "field": "交通脆弱度指數",
+   "ramp": "RdPu",
+   "classes": 5,
+   "method": "quantile",
+   "opacity": 0.75,
+   "outline": "#ffffff",
+   "outlineWidth": 0.4
+  },
+  "numFields": [
+   "65歲以上比例",
+   "人口_114年12月",
+   "站牌500m內人口",
+   "地形修正可達人口",
+   "人口加權距最近站牌m",
+   "公運人口涵蓋率_500m",
+   "公運人口涵蓋率_地形修正",
+   "涵蓋率落差",
+   "站牌500m外人口",
+   "交通脆弱度指數"
+  ],
+  "textFields": [
+   "縣市",
+   "鄉鎮市區",
+   "交通脆弱度分級"
+  ],
+  "count": 368,
+  "sizeMB": 1.1
+ },
+ {
   "id": "village",
   "name": "村里人口與社會經濟指標",
   "group": "人口與社會經濟",
@@ -141,7 +247,7 @@ window.GIS_CATALOG=[
  },
  {
   "id": "minstat",
-  "name": "最小統計區人口（苗栗、屏東、臺中）",
+  "name": "最小統計區人口與站牌可達（苗栗、屏東、臺中）",
   "group": "人口與社會經濟",
   "type": "fill",
   "source": "內政部統計區人口統計（最小統計區）",
@@ -161,15 +267,18 @@ window.GIS_CATALOG=[
    "人口數",
    "男",
    "女",
-   "人口密度"
+   "人口密度",
+   "距最近站牌m"
   ],
   "textFields": [
    "縣市",
    "鄉鎮市區",
-   "統計區代碼"
+   "統計區代碼",
+   "站牌500m內",
+   "地形修正可達"
   ],
   "count": 31891,
-  "sizeMB": 16.1,
+  "sizeMB": 18.4,
   "parts": 6
  },
  {
@@ -424,12 +533,16 @@ window.GIS_CATALOG=[
    "outline": "#99000d",
    "outlineWidth": 0.6
   },
-  "numFields": [],
+  "numFields": [
+   "戶數"
+  ],
   "textFields": [
    "編號",
+   "聚落名稱",
    "縣市",
    "鄉鎮",
    "村里",
+   "類型",
    "風險等級"
   ],
   "count": 65,
@@ -457,7 +570,8 @@ window.GIS_CATALOG=[
    "縣市",
    "鄉鎮",
    "村里",
-   "風險等級"
+   "風險等級",
+   "舊編號"
   ],
   "count": 65,
   "sizeMB": 0.1
