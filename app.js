@@ -6,6 +6,7 @@
 'use strict';
 
 /* ---------- 資料載入 ---------- */
+const VER = '0.3';
 const DATA = {};            // id -> GeoJSON
 const pending = {};         // id -> {resolve}
 const PARTS = {}; // 分檔載入暫存：id -> {n, got:{}}
@@ -40,7 +41,7 @@ function loadData(id) {
     // 先找 data/，找不到再找最外層（相容於上傳時資料夾層級跑掉的情況）
     const tryLoad = (f, paths) => {
       const s = document.createElement('script');
-      s.src = paths[0] + f + '.js';
+      s.src = paths[0] + f + '.js?v=' + VER;
       s.onerror = () => {
         s.remove();
         if (paths.length > 1) tryLoad(f, paths.slice(1));
@@ -65,6 +66,8 @@ const RAMPS = {
   Purples: ['#f2f0f7', '#dadaeb', '#bcbddc', '#9e9ac8', '#807dba', '#6a51a3', '#4a1486'],
   Greys: ['#f7f7f7', '#d9d9d9', '#bdbdbd', '#969696', '#737373', '#525252', '#252525'],
   RdYlGn: ['#d73027', '#fc8d59', '#fee08b', '#ffffbf', '#d9ef8b', '#91cf60', '#1a9850'],
+  RdPu: ['#feebe2', '#fcc5c0', '#fa9fb5', '#f768a1', '#dd3497', '#ae017e', '#7a0177'],
+  PuBu: ['#f1eef6', '#d0d1e6', '#a6bddb', '#74a9cf', '#3690c0', '#0570b0', '#034e7b'],
   Spectral: ['#d53e4f', '#fc8d59', '#fee08b', '#ffffbf', '#e6f598', '#99d594', '#3288bd']
 };
 const CATCOLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf', '#393b79', '#637939', '#8c6d31', '#843c39', '#7b4173', '#3182bd'];
@@ -119,11 +122,12 @@ function fmt(x) { if (Math.abs(x) >= 1000) return Math.round(x).toLocaleString()
 
 /* ---------- 地圖 ---------- */
 const BASEMAPS = {
-  voyager: { tiles: ['a', 'b', 'c', 'd'].map(s => `https://${s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png`), attr: '© OpenStreetMap contributors © CARTO' },
-  carto: { tiles: ['a', 'b', 'c', 'd'].map(s => `https://${s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png`), attr: '© OpenStreetMap contributors © CARTO' },
   emap: { tiles: ['https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}'], attr: '臺灣通用電子地圖 © 內政部國土測繪中心' },
+  emapgray: { tiles: ['https://wmts.nlsc.gov.tw/wmts/EMAP01/default/GoogleMapsCompatible/{z}/{y}/{x}'], attr: '臺灣通用電子地圖（灰階）© 內政部國土測繪中心' },
   photo: { tiles: ['https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}'], attr: '正射影像 © 內政部國土測繪中心' },
-  osm: { tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attr: '© OpenStreetMap contributors' }
+  osm: { tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attr: '© OpenStreetMap contributors' },
+  osmhot: { tiles: ['a', 'b', 'c'].map(s => `https://${s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png`), attr: '© OpenStreetMap contributors, Humanitarian OSM Team' },
+  topo: { tiles: ['a', 'b', 'c'].map(s => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`), attr: '© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)', maxzoom: 17 }
 };
 // 西文字形內嵌（中文由瀏覽器字型繪製），讓直接開啟本機檔案也能顯示標籤
 maplibregl.addProtocol('glyph', (params) => {
@@ -150,10 +154,10 @@ function setBasemap(key) {
   if (key === 'none') return;
   if (key === 'osm' && location.protocol === 'file:' && !window.__osmWarned) {
     window.__osmWarned = 1;
-    alert('OpenStreetMap 官方圖磚不接受「直接開啟檔案」的請求，可能顯示空白或「Access blocked」。\n\n解決方式：\n1. 關閉此頁，改用資料夾中的「啟動圖台.bat」開啟（以本機網址執行，OSM 即可正常顯示）；或\n2. 改選「OSM 彩色（CARTO Voyager）」，內容同樣來自 OpenStreetMap。');
+    alert('OpenStreetMap 官方圖磚不接受「直接開啟檔案」的請求，可能顯示空白或「Access blocked」。\n\n解決方式：\n1. 關閉此頁，改用資料夾中的「啟動圖台.bat」開啟（以本機網址執行，OSM 即可正常顯示）；或\n2. 改選「OSM 人道版（HOT）」或「地形圖（OpenTopoMap）」，內容同樣來自 OpenStreetMap。');
   }
   const b = BASEMAPS[key];
-  map.addSource('basemap', { type: 'raster', tiles: b.tiles, tileSize: (key === 'carto' || key === 'voyager') ? 512 : 256, attribution: b.attr, maxzoom: 19 });
+  map.addSource('basemap', { type: 'raster', tiles: b.tiles, tileSize: 256, attribution: b.attr, maxzoom: b.maxzoom || 19 });
   map.addLayer({ id: 'basemap', type: 'raster', source: 'basemap' }, firstUserLayerId());
 }
 function firstUserLayerId() { const l = map.getStyle().layers.find(x => x.id.startsWith('L_')); return l ? l.id : undefined; }
@@ -205,6 +209,11 @@ function prepareStyle(L, gj, fresh) {
   if (s.mode === 'graduated') {
     if (!s.field || !numValues(gj, s.field).length) { const nf = catOf(L).numFields[0]; if (!nf) { s.mode = 'single'; return; } s.field = nf; }
     if (fresh || !s.breaks) { s.breaks = computeBreaks(numValues(gj, s.field), s.classes, s.method); s.colors = sampleRamp(s.ramp, s.breaks.length + 1, s.reverse); }
+  } else if (s.mode === 'bivariate') {
+    const nf = catOf(L).numFields;
+    if (!nf.includes(s.bx)) s.bx = nf[0]; if (!nf.includes(s.by)) s.by = nf[1] || nf[0];
+    const tert = f => { const v = numValues(gj, f); return v.length ? [v[Math.floor(v.length / 3)], v[Math.floor(v.length * 2 / 3)]] : [0, 0]; };
+    s.bbx = tert(s.bx); s.bby = tert(s.by);
   } else if (s.mode === 'categorized') {
     if (!s.field) s.field = catOf(L).textFields[0];
     if (fresh || !s.cats) {
@@ -214,8 +223,16 @@ function prepareStyle(L, gj, fresh) {
     }
   }
 }
+const BIV = [['#e8e8e8', '#e4acac', '#c85a5a'], ['#b0d5df', '#ad9ea5', '#985356'], ['#64acbe', '#627f8c', '#574249']]; // [y][x]
 function colorExpr(L) {
   const s = L.style;
+  if (s.mode === 'bivariate' && s.bbx) {
+    const st = (f, b) => ['step', ['to-number', ['get', f]], 0, b[0], 1, b[1], 2];
+    const m = ['match', ['+', ['*', st(s.by, s.bby), 3], st(s.bx, s.bbx)]];
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) m.push(y * 3 + x, BIV[y][x]);
+    m.push('#cccccc');
+    return ['case', ['all', ['==', ['typeof', ['get', s.bx]], 'number'], ['==', ['typeof', ['get', s.by]], 'number']], m, '#d0d0d0'];
+  }
   if (s.mode === 'graduated' && s.breaks && s.breaks.length) {
     const step = ['step', ['to-number', ['get', s.field]], s.colors[0]];
     s.breaks.forEach((b, i) => step.push(b, s.colors[i + 1]));
@@ -280,11 +297,11 @@ function applyOrder() { // 由下往上移到最上層
 function renderCatalog() {
   const groups = {};
   CAT.forEach(c => (groups[c.group] = groups[c.group] || []).push(c));
-  groups['碳排地圖（規劃中）'] = [
-    { id: '_c1', name: '鄉鎮運輸碳排（交通部門）', disabled: true, meta: '待子計畫二方法完成後接入' },
-    { id: '_c2', name: '基本移動碳排（問卷粗估）', disabled: true, meta: '子計畫一' },
-    { id: '_c3', name: '試點旅次碳排（App 細化）', disabled: true, meta: '子計畫一、二' }
-  ];
+  groups['碳排地圖與合作分析'] = (groups['碳排地圖與合作分析'] || []).concat([
+    { id: '_c1', name: '（規劃中）鄉鎮民生用電排放、列管排放源', disabled: true, meta: '需環境部、台電開放資料' },
+    { id: '_c2', name: '（規劃中）基本移動碳排：兩縣全鄉鎮問卷版', disabled: true, meta: '子計畫一問卷完成後' },
+    { id: '_c3', name: '（規劃中）試點旅次碳排（App 細化）、DRTS 營運碳排', disabled: true, meta: '子計畫一、二' }
+  ]);
   const el = document.getElementById('catalog'); el.innerHTML = '';
   Object.entries(groups).forEach(([g, items]) => {
     const d = document.createElement('div'); d.className = 'grp';
@@ -357,7 +374,7 @@ function renderStyle() {
   if (!L) { P.hidden = true; return; } P.hidden = false;
   const cat = catOf(L), s = L.style, lb = L.label, ft = L.filter, gj = DATA[L.catId];
   const allF = [...cat.textFields, ...cat.numFields];
-  const modes = [['single', '單一符號'], ['graduated', '分級設色（數值）'], ['categorized', '類別設色']].filter(m => m[0] !== 'graduated' || cat.numFields.length);
+  const modes = [['single', '單一符號'], ['graduated', '分級設色（數值）'], ['categorized', '類別設色'], ['bivariate', '雙變數交叉（兩個數值欄位）']].filter(m => (m[0] !== 'graduated' || cat.numFields.length) && (m[0] !== 'bivariate' || (cat.numFields.length >= 2 && L.type === 'fill')));
   let h = `<h3><span>${L.name}</span><button class="ib" id="stClose" title="關閉">✕</button></h3>
   <fieldset><legend>符號</legend>
    <div class="fr"><span>模式</span><select id="stMode">${opts(modes, s.mode)}</select></div>`;
@@ -370,6 +387,12 @@ function renderStyle() {
     <div class="fr"><span></span><div class="ramp">${sampleRamp(s.ramp, 7, s.reverse).map(c => `<i style="background:${c}"></i>`).join('')}</div></div>
     <ul class="classes">${(s.colors || []).map((c, i) => `<li><input type="color" data-ci="${i}" value="${c}"><span>${classLabel(s, i)}</span></li>`).join('')}</ul>
     <div class="btnrow"><button class="sbtn" id="stReclass">重新分級</button></div>`;
+  }
+  if (s.mode === 'bivariate') {
+    h += `<div class="fr"><span>橫軸（X）</span><select id="bvX">${opts(cat.numFields, s.bx)}</select></div>
+    <div class="fr"><span>縱軸（Y）</span><select id="bvY">${opts(cat.numFields, s.by)}</select></div>
+    <div class="fr"><span></span>${bivGridHTML(s)}</div>
+    <p class="hint">兩個欄位各依三分位分成低、中、高，交叉成 9 色。右上角（深色）代表兩者皆高，可用來找「交通弱勢 × 碳排」都高的地區。</p>`;
   }
   if (s.mode === 'categorized') {
     h += `<div class="fr"><span>欄位</span><select id="stField">${opts(allF, s.field)}</select></div>
@@ -403,6 +426,8 @@ function renderStyle() {
   $('stClose').onclick = closeStyle;
   $('stMode').onchange = e => { s.mode = e.target.value; s.field = s.mode === 'graduated' ? (cat.numFields.includes(s.field) ? s.field : cat.numFields[0]) : s.field; prepareStyle(L, gj, true); redraw(); renderStyle(); };
   if ($('stColor')) $('stColor').oninput = e => { s.color = e.target.value; redraw(); };
+  if ($('bvX')) $('bvX').onchange = e => { s.bx = e.target.value; prepareStyle(L, gj, true); redraw(); renderStyle(); };
+  if ($('bvY')) $('bvY').onchange = e => { s.by = e.target.value; prepareStyle(L, gj, true); redraw(); renderStyle(); };
   if ($('stField')) $('stField').onchange = e => { s.field = e.target.value; prepareStyle(L, gj, true); redraw(); renderStyle(); };
   const reclass = () => { s.breaks = computeBreaks(numValues(gj, s.field), s.classes, s.method); s.colors = sampleRamp(s.ramp, s.breaks.length + 1, s.reverse); redraw(); renderStyle(); };
   if ($('stMethod')) $('stMethod').onchange = e => { s.method = e.target.value; reclass(); };
@@ -441,8 +466,14 @@ function visibleCats(L) {
   const set = new Set(); map.queryRenderedFeatures({ layers: ids }).forEach(f => { if (!inFocus(f)) return; const v = f.properties[L.style.field]; set.add(v == null ? '(空白)' : String(v)); });
   return set;
 }
+function bivGridHTML(s) {
+  let h = '<div class="bivw"><div class="bivy">' + s.by + ' →</div><div><table class="biv">';
+  for (let y = 2; y >= 0; y--) { h += '<tr>'; for (let x = 0; x < 3; x++) h += `<td style="background:${BIV[y][x]}"></td>`; h += '</tr>'; }
+  return h + `</table><div class="bivx">${s.bx} →</div></div></div>`;
+}
 function legendItems(L, inView) {
   const s = L.style, kind = L.type === 'fill' ? 'fill' : L.type === 'line' ? 'line' : 'pt';
+  if (s.mode === 'bivariate' && s.bbx) return { title: `${L.name}（雙變數）`, kind, biv: s, rows: [{ color: '#fff', label: '' }] };
   if (s.mode === 'graduated' && s.colors) return { title: `${L.name}｜${s.field}`, kind, rows: s.colors.map((c, i) => ({ color: c, label: classLabel(s, i) })) };
   if (s.mode === 'categorized' && s.cats) { const vs = inView ? visibleCats(L) : null; return { title: `${L.name}｜${s.field}`, kind, rows: s.cats.filter(c => !vs || vs.has(c.value)).map(c => ({ color: c.color, label: c.label })) }; }
   return { title: '', kind, rows: [{ color: s.color, label: L.name }] };
@@ -451,6 +482,7 @@ function renderLegend() {
   const el = document.getElementById('legend');
   el.innerHTML = state.layers.filter(l => l.visible).map(L => {
     const g = legendItems(L, true); if (!g.rows.length) return '';
+    if (g.biv) return `<h4>${g.title}</h4>` + bivGridHTML(g.biv) + `<div class="hint">X 三分位：${fmt(g.biv.bbx[0])}／${fmt(g.biv.bbx[1])}；Y：${fmt(g.biv.bby[0])}／${fmt(g.biv.bby[1])}</div>`;
     return (g.title ? `<h4>${g.title}</h4>` : '') + g.rows.map(r => `<div class="lg"><i class="sw ${g.kind === 'line' ? 'line' : g.kind === 'pt' ? 'pt' : ''}" style="${g.kind === 'line' ? 'border-color' : 'background'}:${r.color}"></i>${r.label}</div>`).join('');
   }).join('');
 }
@@ -509,6 +541,23 @@ function updateFocus(zoom) {
   if (state.focus.mode === 'town' && !f) document.getElementById('focusHint').hidden = false; else document.getElementById('focusHint').hidden = true;
   if (zoom && f) zoomToData({ features: [f] });
   applyOrder(); setTimeout(renderLegend, 600);
+  renderTownCard(f);
+}
+async function renderTownCard(f) {
+  const el = document.getElementById('townCard');
+  if (!f) { el.hidden = true; return; }
+  const key = p => p['縣市'] === f.properties['縣市'] && p['鄉鎮市區'] === f.properties['鄉鎮市區'];
+  const [acc, cb] = await Promise.all([loadData('town_access'), loadData('carbon_town')]);
+  const a = (acc.features.find(x => key(x.properties)) || {}).properties || {}, c = (cb.features.find(x => key(x.properties)) || {}).properties;
+  const row = (k, v, u = '') => v == null || v === '' || (typeof v === 'number' && isNaN(v)) ? '' : `<tr><td>${k}</td><td>${typeof v === 'number' ? fmt(v) : v}${u}</td></tr>`;
+  el.innerHTML = `<div class="ptitle">${f.properties['縣市']}${f.properties['鄉鎮市區']}　鄉鎮概況 <button class="ib" id="tcClose">✕</button></div><table class="ptab">
+    ${row('人口（114/12）', a['人口_114年12月'], ' 人')}${row('65 歲以上比例', a['65歲以上比例'], '%')}
+    ${row('站牌 500m 內人口比例', a['公運人口涵蓋率_500m'], '%')}${row('地形修正可達人口比例', a['公運人口涵蓋率_地形修正'], '%')}
+    ${row('站牌 500m 外人口', a['站牌500m外人口'], ' 人')}${row('人口加權距最近站牌', a['人口加權距最近站牌m'], ' m')}
+    ${row('交通脆弱度指數（試算）', a['交通脆弱度指數'])}${row('交通脆弱度分級', a['交通脆弱度分級'])}
+    ${c ? row('基本移動碳排（粗估）', c['基本移動碳排_kgCO2e人月'], ' kgCO2e／人／月') + row('碳排分級', c['分級']) + row('至最近醫院', c['至最近醫院km'], ' km') + row('至最近車站／轉運站', c['至最近車站轉運站km'], ' km') : '<tr><td colspan="2" class="hint">基本移動碳排目前只有屏東、苗栗</td></tr>'}
+  </table>`;
+  el.hidden = false; el.querySelector('#tcClose').onclick = () => el.hidden = true;
 }
 function ptInRing(pt, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) c = !c; } return c; }
 function ptInGeom(pt, g) { const ps = g.type === 'Polygon' ? [g.coordinates] : g.coordinates; return ps.some(p => ptInRing(pt, p[0]) && !p.slice(1).some(h => ptInRing(pt, h))); }
@@ -644,8 +693,8 @@ function drawScale(g, x, y, k, F) {
 function drawLegend(g, mx, my, W, H, k, F, pos) {
   const groups = state.layers.filter(l => l.visible).map(l => legendItems(l, true)).filter(g => g.rows.length); if (!groups.length) return;
   g.font = `${12 * k}px ${F}`;
-  const lines = []; groups.forEach(gr => { if (gr.title) lines.push({ t: gr.title, h: true }); gr.rows.forEach(r => lines.push({ ...r, kind: gr.kind })); });
-  const lh = 18 * k, bw = Math.min(W * 0.45, Math.max(...lines.map(l => { g.font = `${l.h ? 700 : 400} ${12 * k}px ${F}`; return g.measureText(l.h ? l.t : l.label).width + (l.h ? 0 : 26 * k); })) + 20 * k);
+  const lines = []; groups.forEach(gr => { if (gr.title) lines.push({ t: gr.title, h: true }); if (gr.biv) { lines.push({ biv: gr.biv }, { sp: 1 }, { sp: 1 }, { sp: 1 }); return; } gr.rows.forEach(r => lines.push({ ...r, kind: gr.kind })); });
+  const lh = 18 * k, bw = Math.min(W * 0.45, Math.max(160 * k, ...lines.map(l => { if (l.biv || l.sp) return 0; g.font = `${l.h ? 700 : 400} ${12 * k}px ${F}`; return g.measureText(l.h ? l.t : l.label).width + (l.h ? 0 : 26 * k); })) + 20 * k);
   const bh = Math.min(H - 20 * k, lines.length * lh + 30 * k);
   const bx = pos.endsWith('l') ? mx + 12 * k : mx + W - bw - 12 * k, by = pos.startsWith('t') ? my + 12 * k : my + H - bh - (pos === 'bl' ? 44 : 12) * k;
   g.fillStyle = 'rgba(255,255,255,.92)'; g.strokeStyle = '#c9cfcb'; g.lineWidth = 1 * k; g.fillRect(bx, by, bw, bh); g.strokeRect(bx, by, bw, bh);
@@ -653,6 +702,14 @@ function drawLegend(g, mx, my, W, H, k, F, pos) {
   let yy = by + 32 * k;
   for (const l of lines) {
     if (yy > by + bh - 6 * k) break;
+    if (l.sp) { yy += lh; continue; }
+    if (l.biv) {
+      const c = 16 * k, x0 = bx + 44 * k, y0 = yy - 8 * k;
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { g.fillStyle = BIV[2 - y][x]; g.fillRect(x0 + x * c, y0 + y * c, c, c); }
+      g.fillStyle = '#333'; g.font = `${10 * k}px ${F}`; g.fillText(clip(g, l.biv.bx + ' →', bw - 50 * k), x0, y0 + 3 * c + 9 * k);
+      g.save(); g.translate(x0 - 6 * k, y0 + 3 * c); g.rotate(-Math.PI / 2); g.fillText(clip(g, l.biv.by + ' →', 3 * c + 20 * k), 0, 0); g.restore();
+      yy += lh; continue;
+    }
     if (l.h) { g.font = `700 ${12 * k}px ${F}`; g.fillStyle = '#1d2a24'; g.fillText(clip(g, l.t, bw - 20 * k), bx + 10 * k, yy); }
     else {
       const sx = bx + 10 * k;

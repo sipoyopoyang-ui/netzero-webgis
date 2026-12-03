@@ -84,3 +84,11 @@ button{font:inherit}
 .lrow2 input[type=range]{cursor:pointer}
 .mapctl{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.95);padding:6px 10px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.2);display:flex;align-items:center;gap:6px;font-size:12px}
 .mapctl[hidden]{display:none}
+.towncard{position:absolute;left:10px;bottom:34px;background:rgba(255,255,255,.96);border-radius:6px;padding:8px 10px;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:12px;max-width:330px;z-index:2}
+.towncard[hidden]{display:none}
+.towncard .ptitle{display:flex;justify-content:space-between;align-items:center}
+.bivw{display:flex;align-items:center;gap:4px}
+.bivy{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;color:#666}
+.bivx{font-size:10px;color:#666;text-align:center}
+table.biv{border-collapse:collapse}
+table.biv td{width:18px;height:18px;padding:0}
